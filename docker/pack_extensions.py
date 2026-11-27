@@ -12,6 +12,12 @@ for name in ('x4native','x4mp'):
         if path.is_dir(): shutil.copytree(path,target/relative)
         elif path.is_file(): shutil.copyfile(path,target/relative)
     (target/'native').mkdir()
+# Use this checkout's readiness protocol even when the public release payload
+# is pinned to an older commit. Keep the platform loader mapped to its old name.
+framework=output/'x4native'
+for relative in ('ui.xml','ui/x4n_lifecycle.lua','md/x4native_readiness.xml'):
+    shutil.copyfile(source/'extension'/relative,framework/relative)
+shutil.copyfile(source/'extension/ui/x4native_linux.lua',framework/'ui/x4native.lua')
 shutil.copyfile(source/'native/libx4native_64.so',output/'x4native/native/libx4native_64.so')
 # The pinned Linux proxy expects this unprefixed filename.
 shutil.copyfile(source/'native/libx4native_core.so',output/'x4native/native/x4native_core.so')

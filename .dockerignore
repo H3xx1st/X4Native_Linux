@@ -7,6 +7,17 @@
 !sdk/**
 !third_party/
 !third_party/**
+!extension/
+!extension/ui.xml
+!extension/ui/
+!extension/ui/x4n_lifecycle.lua
+!extension/ui/x4native.lua
+!extension/ui/x4native_linux.lua
+!extension/md/
+!extension/md/x4native_readiness.xml
+!tests/
+!tests/lifecycle_replay.lua
+!tests/test_readiness_contract.py
 !examples/
 !examples/x4mp/
 !examples/x4mp/**

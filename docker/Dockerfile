@@ -6,6 +6,10 @@ COPY CMakeLists.txt LICENSE ./
 COPY src/ src/
 COPY sdk/ sdk/
 COPY third_party/ third_party/
+COPY extension/ extension/
+COPY tests/lifecycle_replay.lua tests/lifecycle_replay.lua
+COPY tests/test_readiness_contract.py tests/test_readiness_contract.py
+RUN python3 tests/test_readiness_contract.py
 COPY examples/x4mp/ examples/x4mp/
 COPY examples/x4mp_platform.h examples/
 RUN cmake -S . -B /build/framework -DCMAKE_BUILD_TYPE=Release \
@@ -29,7 +33,8 @@ RUN c++ -std=c++17 -O2 -fPIC -shared -I sdk docker/runtime/control.cpp -o /build
     && luajit docker/tests/test_host_runtime.lua \
     && cc -std=c11 -O2 -fPIC -shared -pthread -Wl,-z,defs -fvisibility=hidden \
        docker/runtime/draw-layer/draw_suppression.c -o /build/libx4_draw_suppression.so \
-    && python3 docker/pack_extensions.py /source /release /payload
+    && python3 docker/pack_extensions.py /source /release /payload \
+    && luajit tests/lifecycle_replay.lua payload /payload/x4native
 COPY docker/runtime/*.py docker/runtime/
 COPY docker/tests/*.py docker/tests/
 RUN python3 -m unittest discover -s docker/tests -p 'test_*.py'

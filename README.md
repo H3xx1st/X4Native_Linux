@@ -20,6 +20,8 @@ This Linux fork also contains an experimental GPU-free host package and native
 support for an in-game request/sync/load join interface. Start with
 [Docker host setup](docs/HEADLESS_HOST.md), [design decisions](docs/MULTIPLAYER_DESIGN.md),
 [join integration](docs/MULTIPLAYER_JOIN.md) and [validation/known gaps](docs/VALIDATION.md).
+The [readiness replay repair](docs/READINESS_REPLAY.md) explains the MD/Lua/native
+load boundary, regression coverage and matching-package requirements.
 The companion X4Multiplayer_Mod source provides the Windows/Linux game UI.
 These are draft features, not a qualified multiplayer service or renderer-free server.
 The inherited Windows framework instructions below describe upstream context;

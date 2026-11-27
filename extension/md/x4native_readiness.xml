@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mdscript name="X4NativeReadiness"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:noNamespaceSchemaLocation="md.xsd">
+  <cues>
+    <cue name="ReadinessState" namespace="this">
+      <actions>
+        <set_value name="$ready" exact="false" />
+      </actions>
+    </cue>
+
+    <!-- ROOT listeners are required: event_game_loaded may be missed by a
+         newly added non-root cue. Never reuse proof restored from a save. -->
+    <cue name="ResetOnLoad" instantiate="true">
+      <conditions><event_game_loaded /></conditions>
+      <actions>
+        <set_value name="ReadinessState.$ready" exact="false" />
+        <raise_lua_event name="'x4native.readiness_reset'" />
+      </actions>
+    </cue>
+    <cue name="ResetOnStart" instantiate="true">
+      <conditions><event_game_started /></conditions>
+      <actions>
+        <set_value name="ReadinessState.$ready" exact="false" />
+        <raise_lua_event name="'x4native.readiness_reset'" />
+      </actions>
+    </cue>
+
+    <!-- The ONLY transition to true. The one-shot Lua notification is only
+         a prompt to query; MD retains the proof if Lua is being destroyed. -->
+    <cue name="UniverseGenerated" instantiate="true">
+      <conditions><event_universe_generated /></conditions>
+      <actions>
+        <set_value name="ReadinessState.$ready" exact="true" />
+        <raise_lua_event name="'x4native.universe_ready'" />
+      </actions>
+    </cue>
+
+    <!-- Echo the opaque UI/load token. No query, player ID, elapsed time or
+         restored menu intent can create readiness. Keep the reply scalar. -->
+    <cue name="ReadinessQuery" instantiate="true">
+      <conditions>
+        <event_ui_triggered screen="'X4Native'" control="'readiness_query'" />
+      </conditions>
+      <actions>
+        <do_if value="ReadinessState.$ready? and ReadinessState.$ready">
+          <raise_lua_event name="'x4native.readiness_reply'" param="'%s|ready'.[event.param3]" />
+        </do_if>
+        <do_else>
+          <raise_lua_event name="'x4native.readiness_reply'" param="'%s|pending'.[event.param3]" />
+        </do_else>
+      </actions>
+    </cue>
+  </cues>
+</mdscript>

@@ -66,8 +66,17 @@ int main() {
     check(!g_universe_ready && !g_client_ready, "first load pass bypassed readiness");
     on_game_loaded(nullptr, nullptr, nullptr);
     check(!g_client_ready, "game-loaded poll bypassed second pass");
+    client_mark_ready("timeout");
+    check(!g_client_ready && !g_universe_ready, "a timeout/caller bypassed definitive readiness");
     on_universe_ready(nullptr, nullptr, nullptr);
     check(g_client_ready && g_universe_ready, "real universe event did not ready client");
+    on_game_loaded(nullptr, nullptr, nullptr);
+    check(!g_client_ready && !g_universe_ready && !g_cleanup_pending,
+          "another first pass retained the previous world's rendering proof");
+    client_mark_ready("retry");
+    check(!g_client_ready, "retry reopened an invalidated world");
+    on_universe_ready(nullptr, nullptr, nullptr);
+    check(g_client_ready && g_universe_ready, "new definitive generation did not reopen the gate");
     player_valid = true; g_auto.clear(); g_universe_ready = false; g_client_ready = false;
     check(restore_menu_session() == 3 && g_auto == "client", "ready-session intent lost on UI rebuild");
     on_game_loaded(nullptr, nullptr, nullptr);

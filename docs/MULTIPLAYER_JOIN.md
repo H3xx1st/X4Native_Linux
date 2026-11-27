@@ -40,10 +40,18 @@ slot and invoke native joining. Real native universe readiness plus host presenc
 are required for a connected status. Windows nonblocking-connect pending results
 are handled explicitly and reconnects back off rather than looping each frame.
 
+## Readiness replay
+
+The [readiness repair](READINESS_REPLAY.md) latches the definitive generation
+event in MD and answers current UI/load queries after native rediscovery. It
+removes the inherited timeout bypass, rejects stale replies and preserves ordered
+first-pass/ready callbacks. Source/fixture checks pass; actual engine event and
+save-restore ordering still need runtime acceptance.
+
 ## Open work
 
 - Package and supervise the coordinator without an external player workflow.
-- Reliable delivery/replay of the definitive MD event across UI re-discovery.
+- Runtime qualification of definitive MD replay across UI re-discovery/save loads.
 - General server selection/discovery, capability/mod negotiation and secure admission.
 - Verified identity, admin roles/queue, collision/rename policy and ownership mapping.
 - Full cancel/disconnect, reconnect/sector mapping and action-authority acceptance.

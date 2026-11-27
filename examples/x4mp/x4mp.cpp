@@ -119,9 +119,6 @@ static int             g_perf_net_count = 0;  // number of net_updates measured
 static std::string     g_perf_log_path = "/tmp/x4mp_perf.log";
 static std::chrono::steady_clock::time_point g_perf_log_time;
 static bool            g_universe_ready = false; // universe fully built (2nd load pass done)
-static bool            g_game_loaded_fired = false; // client: on_game_loaded has fired (1st pass done)
-static std::chrono::steady_clock::time_point g_game_loaded_time; // when client's 1st pass completed
-static long long       g_universe_timeout_ms = 180000; // X4MP_UNIVERSE_TIMEOUT fallback (0=strict)
 static bool            g_newgame_pending = false; // thin client: waiting to start a new game
 static bool            g_newgame_done = false;    // thin client: new game started
 static std::chrono::steady_clock::time_point g_start;
@@ -2789,11 +2786,6 @@ static void read_config() {
     if (tp && *tp == '1') g_teleport_enabled = true;
     const char* ss = std::getenv("X4MP_STREAMSHIPS");
     if (ss && *ss == '1') g_stream_ships = true;
-    const char* ut = std::getenv("X4MP_UNIVERSE_TIMEOUT");
-    if (ut && *ut) {
-        long long v = atoll(ut);
-        if (v >= 0) g_universe_timeout_ms = v * 1000; // seconds -> ms (0 = strict wait)
-    }
     const char* hto = std::getenv("X4MP_HOST_TIMEOUT");
     if (hto && *hto) {
         long long v = atoll(hto);
@@ -3064,21 +3056,8 @@ static void on_frame_update(const char* /*event_name*/, void* data, void* /*user
     // move the player to the host's position. When NOT paused, the user flies
     // the client's ship, so we don't override their position.
     if (g_auto == "client") {
-        // FALLBACK: if the client's 2nd load pass is stuck/slow (resource
-        // contention on a shared machine), on_universe_ready may never fire and
-        // the client would hang forever. Once game_loaded has fired the client's
-        // player + sector context are valid, so after a generous timeout we mark
-        // ready anyway. Set X4MP_UNIVERSE_TIMEOUT=0 to disable (strict wait).
-        if (!g_client_ready && g_game_loaded_fired && g_universe_timeout_ms > 0) {
-            auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                               std::chrono::steady_clock::now() - g_game_loaded_time)
-                               .count();
-            if (elapsed >= g_universe_timeout_ms) {
-                g_api->log(X4NATIVE_LOG_WARN,
-                           "x4mp: universe_ready timeout — enabling client render via fallback");
-                client_mark_ready("timeout");
-            }
-        }
+        // Second-pass readiness comes only from the definitive MD event/replay.
+        // Retrying its delivery must never turn elapsed time into world proof.
         if (g_pause_enabled) thin_client_render();
         // Object rendering is handled by the dedicated x4mp_stream extension
         // (smoothing + dead-object pruning). x4mp.so intentionally does NOT call
@@ -3167,6 +3146,7 @@ static void on_frame_update(const char* /*event_name*/, void* data, void* /*user
 
 static void on_game_loaded(const char* /*event_name*/, void* /*data*/, void* /*userdata*/) {
     g_api->log(X4NATIVE_LOG_INFO, "x4mp: game loaded");
+    g_universe_ready = false;
     // CLIENT: the save's FIRST load pass is done (entity IDs valid), but the
     // universe is NOT fully built yet — X4 loads saves in two passes. We must
     // NOT start spawning/rendering host objects now, because the game's
@@ -3179,8 +3159,8 @@ static void on_game_loaded(const char* /*event_name*/, void* /*data*/, void* /*u
     // before marking the client ready. See on_universe_ready().
     if (g_auto == "client") {
         g_save_loading = false;
-        g_game_loaded_fired = true;
-        g_game_loaded_time = std::chrono::steady_clock::now();
+        g_client_ready = false;
+        g_cleanup_pending = false;
         g_api->log(X4NATIVE_LOG_INFO, "x4mp: client save loaded — waiting for universe ready (2nd pass)");
         return;
     }
@@ -3277,15 +3257,10 @@ static bool client_reassign_player_fleet() {
 // Mark the thin client ready to render host-streamed objects. This is the ONLY
 // place g_client_ready is set, so object spawning never starts before the game
 // is in a usable state.
-//   source == "universe_ready" : the 2nd load pass fully completed (safe path).
-//   source == "timeout"        : fallback — the 2nd pass is stuck/slow on a
-//                                resource-constrained client. The client's player
-//                                and sector context are already valid (game_loaded
-//                                fired), so we render anyway. The game is not
-//                                actively rebuilding (main thread blocked on I/O),
-//                                so spawning does not race the Movement worker.
+// The definitive universe event/replay must have opened the gate first.
+// Player validity, restored intent and historical timeout settings cannot do so.
 static void client_mark_ready(const char* source) {
-    if (g_client_ready) return;
+    if (!g_universe_ready || g_client_ready) return;
     g_client_ready = true;
     char lbuf[192];
     snprintf(lbuf, sizeof(lbuf), "x4mp: client in universe — ready to render host state (via %s)", source);

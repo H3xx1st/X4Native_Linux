@@ -56,6 +56,13 @@ Container tests use inert executable/installer fixtures; they never start X4.
 
 ## Required real acceptance before release
 
+The 28 November [readiness replay](READINESS_REPLAY.md) source/fixture repair
+covers event-before-listener, UI rediscovery, load invalidation, lost/late/stale/
+duplicate replies and strict native gating. The Lua regression fails on the old
+loader; the new native bypass assertion fails on the old gate. These checks do
+not execute the MD engine or qualify live joining. Rebuilt Windows native checks
+and the packaged Windows/Linux Lua fixtures are separate from game acceptance.
+
 1. Authenticated fresh Linux acquisition of the matching game/DLC and official
    NoSteam executable, with restart/cache reuse and no credentials in output/image.
 2. Managed image loads an existing/new world, saves on schedule and acknowledges

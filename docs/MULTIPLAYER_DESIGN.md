@@ -29,7 +29,10 @@ X4 loads saves in multiple passes. A player ID can exist before background world
 construction finishes. Neither a timeout, valid player nor a restored session
 may become proof of the second pass. Native menu role/address/name and load intent
 survive re-discovery in the process stash; world readiness still needs the real
-MD universe-generated event. Delivery/replay across UI rebuild remains open.
+MD universe-generated event. The [MD query/replay repair](READINESS_REPLAY.md)
+now restores that proof to new consumers in source/fixtures; real engine ordering
+and save-restore acceptance remain open. The inherited render-timeout bypass and
+its environment setting are removed, rather than used as recovery.
 
 ## 3. Keep all player-facing interaction inside X4
 

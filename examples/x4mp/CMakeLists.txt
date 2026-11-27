@@ -51,4 +51,11 @@ if(BUILD_TESTING)
         target_link_libraries(x4mp_client_lifecycle_test PRIVATE Threads::Threads)
     endif()
     add_test(NAME x4mp_client_lifecycle COMMAND x4mp_client_lifecycle_test)
+    find_program(X4MP_LUAJIT_EXECUTABLE NAMES luajit)
+    if(X4MP_LUAJIT_EXECUTABLE)
+        add_test(NAME x4mp_readiness_replay
+            COMMAND "${X4MP_LUAJIT_EXECUTABLE}" tests/lifecycle_replay.lua)
+        set_tests_properties(x4mp_readiness_replay PROPERTIES
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+    endif()
 endif()
